@@ -1,34 +1,33 @@
 {
   "expo": {
-    "name": "CFTCalculatorApp",
-    "slug": "CFTCalculatorApp",
+    "name": "CFT Calculator Pro",
+    "slug": "cft-calculator-pro",
     "version": "1.0.0",
+    "icon": "./assets/images/logo.png",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/images/logo.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#748873"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kanish555.CFTCalculatorApp"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/images/logo.png",
+        "backgroundColor": "#748873"
       },
-      "edgeToEdgeEnabled": true,
       "package": "com.kanish555.CFTCalculatorApp"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/images/logo.png"
     },
     "extra": {
       "eas": {
-        "projectId": "bbf0d12f-0139-45aa-baee-491f3b50baba"
+        "projectId": "f755befb-f63c-4bf1-b6bb-5b26cb55d258"
       }
     }
   }

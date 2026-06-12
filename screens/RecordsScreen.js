@@ -8,61 +8,54 @@ import {
   StyleSheet,
   ScrollView,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuth } from '../contexts/AuthContext';
+import { fetchRecords, deleteRecord as deleteFromFirestore } from '../services/recordService';
 
 export default function RecordsScreen({ navigation }) {
+  const { currentUser, logout } = useAuth();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Load records on mount and when screen comes into focus
   useEffect(() => {
     loadRecords();
-    
-    const unsubscribe = navigation.addListener('focus', () => {
-      loadRecords();
-    });
-
-    return unsubscribe;
+    const unsub = navigation.addListener('focus', loadRecords);
+    return unsub;
   }, [navigation]);
 
   const loadRecords = async () => {
+    setLoading(true);
     try {
-      const saved = await AsyncStorage.getItem('cftRecords');
-      const records = saved ? JSON.parse(saved) : [];
-      setRecords(records);
+      const data = await fetchRecords(currentUser.uid);
+      setRecords(data);
     } catch (e) {
       Alert.alert('Error', 'Failed to load records');
-      console.error('Load records error:', e);
     } finally {
       setLoading(false);
     }
   };
 
   const deleteRecord = async (id) => {
-    Alert.alert(
-      'Delete Record',
-      'Are you sure you want to delete this record?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              const saved = await AsyncStorage.getItem('cftRecords');
-              const records = saved ? JSON.parse(saved) : [];
-              const updated = records.filter((r) => r.id !== id);
-              await AsyncStorage.setItem('cftRecords', JSON.stringify(updated));
-              setRecords(updated);
-              Alert.alert('Success', 'Record deleted');
-            } catch (e) {
-              Alert.alert('Error', 'Failed to delete record');
-              console.error('Delete error:', e);
-            }
-          },
+    Alert.alert('Delete Record', 'Are you sure you want to delete this record?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete', style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteFromFirestore(currentUser.uid, id);
+            setRecords((prev) => prev.filter((r) => r.id !== id));
+          } catch (e) {
+            Alert.alert('Error', 'Failed to delete record');
+          }
         },
-      ]
-    );
+      },
+    ]);
+  };
+
+  const handleLogout = () => {
+    Alert.alert('Logout', 'Are you sure you want to logout?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Logout', style: 'destructive', onPress: logout },
+    ]);
   };
 
   const viewRecord = (record) => {
@@ -98,7 +91,7 @@ export default function RecordsScreen({ navigation }) {
       <View style={styles.header}>
         <Text style={styles.title}>📁 Saved Records</Text>
         <TouchableOpacity
-          onPress={() => navigation.navigate('New')}
+          onPress={() => navigation.navigate('NewCalculation')}
           style={styles.newButton}
         >
           <Text style={styles.newButtonText}>➕ New Calculation</Text>
@@ -112,7 +105,7 @@ export default function RecordsScreen({ navigation }) {
             Create a calculation and tap "Save Record" to see it here.
           </Text>
           <TouchableOpacity
-            onPress={() => navigation.navigate('New')}
+            onPress={() => navigation.navigate('NewCalculation')}
             style={styles.primaryButton}
           >
             <Text style={styles.primaryButtonText}>Create First Record</Text>
@@ -135,19 +128,30 @@ export default function RecordsScreen({ navigation }) {
                   style={styles.recordTouchable}
                 >
                   <Text style={styles.recordName}>
-                    {item.soldToName || 'Unnamed Customer'}
+                    {item.buyerName || item.soldToName || 'Unnamed Customer'}
                   </Text>
                   <Text style={styles.recordMeta}>
                     Invoice: <Text style={styles.invoiceNumber}>{item.invoiceNumber}</Text> | Date:{' '}
                     {item.date}
                   </Text>
-                  
-                  {/* ✅ Show seller if exists */}
-                  {item.soldByName && (
+
+                  {item.soldByName ? (
                     <Text style={styles.recordMeta}>
                       Sold By: <Text style={styles.soldByText}>{item.soldByName}</Text>
                     </Text>
-                  )}
+                  ) : null}
+
+                  {item.vehicleNumber ? (
+                    <Text style={styles.recordMeta}>
+                      Vehicle: <Text style={styles.soldByText}>{item.vehicleNumber}</Text>
+                    </Text>
+                  ) : null}
+
+                  {item.description ? (
+                    <Text style={styles.recordMeta}>
+                      Desc: <Text style={{ color: '#555' }}>{item.description}</Text>
+                    </Text>
+                  ) : null}
 
                   {/* ✅ Show Grand Total */}
                   <Text style={styles.recordTotal}>
@@ -203,11 +207,11 @@ export default function RecordsScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F8F8',
+    backgroundColor: '#F5F9F0',
   },
   outerScroll: {
     flex: 1,
-    backgroundColor: '#F8F8F8',
+    backgroundColor: '#F5F9F0',
   },
   scrollContent: {
     padding: 16,
@@ -223,11 +227,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '700',
-    color: '#748873',
+    color: '#1E5C0A',
     letterSpacing: 0.5,
   },
   newButton: {
-    backgroundColor: '#D1A980',
+    backgroundColor: '#1E5C0A',
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 8,
@@ -247,7 +251,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 60,
     fontSize: 18,
-    color: '#748873',
+    color: '#1E5C0A',
     fontWeight: '500',
   },
   emptyContainer: {
@@ -260,7 +264,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 20,
     fontWeight: '600',
-    color: '#748873',
+    color: '#1E5C0A',
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -272,7 +276,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   primaryButton: {
-    backgroundColor: '#748873',
+    backgroundColor: '#1E5C0A',
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: 8,
@@ -296,7 +300,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#E5E0D8',
+    borderColor: '#DCF0C3',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
@@ -320,11 +324,11 @@ const styles = StyleSheet.create({
   },
   invoiceNumber: {
     fontWeight: '600',
-    color: '#D1A980',
+    color: '#1E5C0A',
   },
   soldByText: {
     fontWeight: '500',
-    color: '#748873',
+    color: '#1E5C0A',
   },
   recordTotal: {
     fontSize: 15,
@@ -333,7 +337,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   amountHighlight: {
-    color: '#748873',
+    color: '#1E5C0A',
     fontWeight: '700',
   },
   // ✅ NEW: Discount and Advance styling
@@ -354,10 +358,10 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: '#E5E0D8',
+    borderTopColor: '#DCF0C3',
   },
   balanceAmount: {
-    color: '#748873',
+    color: '#1E5C0A',
     fontWeight: '700',
     fontSize: 16,
   },
@@ -367,6 +371,6 @@ const styles = StyleSheet.create({
   },
   deleteText: {
     fontSize: 20,
-    color: '#D1A980',
+    color: '#1E5C0A',
   },
 });
